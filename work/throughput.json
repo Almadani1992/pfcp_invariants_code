@@ -1,0 +1,20 @@
+{
+ "ctd_both_processed_3": {
+  "msgs": 63364,
+  "reqs": 5707,
+  "sec": 5.56,
+  "msgs_per_s": 11405
+ },
+ "ctd_benign_processed_6": {
+  "msgs": 57495,
+  "reqs": 1358,
+  "sec": 3.88,
+  "msgs_per_s": 14810
+ },
+ "k3y_20221122_PFCP_PFCP_Sess_Modification_DoS_DUPL_Test_08_4h": {
+  "msgs": 254407,
+  "reqs": 121919,
+  "sec": 45.39,
+  "msgs_per_s": 5605
+ }
+}
