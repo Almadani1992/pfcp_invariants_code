@@ -1,0 +1,102 @@
+\documentclass[tikz,border=3pt]{standalone}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath}
+\usetikzlibrary{positioning,arrows.meta,fit,calc,backgrounds}
+\definecolor{ink}{HTML}{1F2937}\definecolor{mute}{HTML}{6B7280}
+\definecolor{cO}{HTML}{475569}\definecolor{cA}{HTML}{C2410C}\definecolor{cB}{HTML}{1D4ED8}
+\definecolor{cC}{HTML}{047857}\definecolor{cR}{HTML}{B91C1C}\definecolor{cY}{HTML}{B45309}\definecolor{cV}{HTML}{6D28D9}
+\newcommand{\fm}{\fontsize{6.6}{7.9}\selectfont}
+\newcommand{\fs}{\fontsize{5.7}{6.8}\selectfont}
+\newcommand{\fh}{\fontsize{7.6}{9}\selectfont\bfseries}
+\begin{document}
+\begin{tikzpicture}[
+  font=\fm\color{ink},
+  >={Stealth[length=1.7mm,width=1.4mm]},
+  panel/.style={draw=#1!70, line width=0.7pt, rounded corners=4pt, fill=#1!4},
+  head/.style={fill=#1, text=white, font=\fh, rounded corners=2.5pt, inner xsep=5pt, inner ysep=2.6pt},
+  blk/.style 2 args={draw=#1!75, fill=white, line width=0.55pt, rounded corners=2pt,
+      text width=#2, align=center, inner xsep=2pt, inner ysep=2.5pt},
+  chk/.style={draw=#1!75, fill=#1!8, line width=0.5pt, rounded corners=2pt,
+      text width=33mm, align=left, inner xsep=3pt, inner ysep=2pt, minimum height=6.6mm},
+  nf/.style={draw=#1!80, fill=#1!12, line width=0.6pt, rounded corners=2pt, minimum width=13mm,
+      minimum height=7mm, align=center, font=\fm\bfseries},
+  arr/.style={->, draw=ink!70, line width=0.65pt},
+  big/.style={->, draw=ink!80, line width=1.1pt},
+]
+% ------------------------------------------------------------------ geometry
+% four panels, equal height 74 mm, separated by 7 mm gaps
+\def\H{7.4}
+\coordinate (P0) at (0,0);    \def\Wz{3.55}
+\coordinate (P1) at (4.25,0); \def\Wa{3.95}
+\coordinate (P2) at (8.9,0);  \def\Wb{4.35}
+\coordinate (P3) at (13.95,0);\def\Wc{3.9}
+\node[panel=cO, minimum width=\Wz cm, minimum height=\H cm, anchor=north west] (S0) at (P0) {};
+\node[panel=cA, minimum width=\Wa cm, minimum height=\H cm, anchor=north west] (S1) at (P1) {};
+\node[panel=cB, minimum width=\Wb cm, minimum height=\H cm, anchor=north west] (S2) at (P2) {};
+\node[panel=cC, minimum width=\Wc cm, minimum height=\H cm, anchor=north west] (S3) at (P3) {};
+\node[head=cO] at (S0.north) {N4 observation};
+\node[head=cA] at (S1.north) {(A) Monitor state};
+\node[head=cB] at (S2.north) {(B) Invariant checks};
+\node[head=cC] at (S3.north) {(C) Verdict and test};
+
+% ------------------------------------------------------------------ N4 observation
+\node[nf=cC] (smf)  at ($(S0.north west)+(0.85,-0.95)$) {SMF};
+\node[nf=cR] (evil) at ($(S0.north west)+(0.85,-2.45)$) {Attacker};
+\node[nf=cV] (upf)  at ($(S0.north west)+(2.80,-1.70)$) {UPF};
+\draw[arr, cC!80!black] (smf.east) -- (upf.north west) node[pos=0.42, above, sloped, font=\fs, inner sep=2.5pt] {PFCP};
+\draw[arr, cR!80!black, dashed] (evil.east) -- (upf.south west) node[pos=0.38, below, sloped, font=\fs, inner sep=3pt] {forged};
+\node[font=\fs, text=mute, align=center, anchor=north] at ($(S0.north)+(0,-2.95)$) {passive tap on N4};
+\node[blk={cO}{31mm}, anchor=north, minimum height=34mm] (stream) at ($(S0.north)+(0,-3.45)$) {};
+\node[font=\fm\bfseries, anchor=north] at ($(stream.north)+(0,-0.06)$) {Message stream};
+\foreach \i/\c/\t in {0/cC/{Est.\ request, seq 7021},1/cV/{Est.\ response, cause 1},2/cR/{Del.\ request, seq 3},3/cC/{Mod.\ request, seq 7022},4/cY/{ICMP unreachable}}{
+  \node[draw=\c!75, fill=\c!10, rounded corners=1.2pt, line width=0.45pt, minimum width=27mm,
+        minimum height=4.2mm, font=\fs, anchor=north] at ($(stream.north)+(0,-0.52-0.55*\i)$) {\t};}
+
+% ------------------------------------------------------------------ (A) monitor state
+\foreach \n/\y/\t/\s in {
+  sq/1.05/{Sequence streams}/{per sender; step $\leq$ 1000;\\reset after 120 s of silence},
+  as/2.55/{Association table}/{peers, node IDs, CP or UP role},
+  ss/4.05/{Session table}/{UP-SEID, owner, CP F-SEID,\\age, number of modifications},
+  pt/5.55/{Pending transactions}/{request $\leftrightarrow$ response\\matched by peer and sequence}}{
+  \node[blk={cA}{34mm}, minimum height=11mm] (\n) at ($(S1.north)+(0,-\y)$) {\textbf{\t}\\[1pt]{\fs\color{mute}\s}};}
+\node[font=\fs, text=mute, align=center, anchor=south] at ($(S1.south)+(0,0.12)$) {updated message by message};
+
+% ------------------------------------------------------------------ (B) invariant checks
+\foreach \n/\i/\t in {i1/0/{\textbf{I1}\enspace sequence out of stream},
+                      i2/1/{\textbf{I2}\enspace role inversion},
+                      i3/2/{\textbf{I3}\enspace F-SEID address $\neq$ sender},
+                      i4/3/{\textbf{I4}\enspace unknown session},
+                      i5/4/{\textbf{I5}\enspace peer without association},
+                      i6/5/{\textbf{I6}\enspace request rejected by UPF}}{
+  \node[chk=cB, anchor=north west] (\n) at ($(S2.north west)+(0.25,-0.62-0.86*\i)$) {\t};}
+\node[chk=cY, anchor=north west] (a1) at ($(S2.north west)+(0.25,-0.62-0.86*6-0.12)$) {\textbf{A1}\enspace request unanswered};
+\draw[draw=cB, line width=0.8pt] ($(i1.north east)+(0.12,0)$) -- ++(0.1,0) |- ($(i6.south east)+(0.12,0)$) coordinate (brb);
+\coordinate (brm) at ($(i1.north east)!0.5!(i6.south east)+(0.22,0)$);
+\node[font=\fs\bfseries, text=cB, rotate=90, anchor=north] at ($(brm)+(0.05,0)$) {provenance};
+\node[font=\fs, text=cY!90!black, rotate=90, anchor=north] at ($(a1.east)+(0.22,0)$) {avail.};
+
+% ------------------------------------------------------------------ (C) verdict and test
+\node[blk={cC}{33mm}, minimum height=16mm] (ver) at ($(S3.north)+(0,-1.45)$)
+  {\textbf{Per-request verdict}\\[2pt]{\fs score = number of violated\\provenance invariants\\[1pt] alarm if score $\geq$ 1}};
+\node[draw=cR!75, fill=cR!8, rounded corners=1.5pt, line width=0.5pt, text width=31mm, align=center,
+      inner ysep=2.5pt, font=\fs] (ex) at ($(S3.north)+(0,-3.0)$) {\textbf{Example:} Del.\ request, seq 3\\violates I1 and I4 $\Rightarrow$ alarm};
+\node[blk={cC}{33mm}, minimum height=11mm] (lrn) at ($(S3.north)+(0,-4.35)$)
+  {\textbf{Learned comparison}\\[1pt]{\fs\color{mute} boosted trees on packet,\\window or state features}};
+\node[blk={cC}{33mm}, minimum height=15mm, anchor=north] (tb) at ($(S3.north)+(0,-5.2)$) {};
+\node[font=\fm\bfseries, anchor=north] at ($(tb.north)+(0,-0.05)$) {Cross-testbed test};
+\node[draw=cV!75, fill=cV!12, rounded corners=1pt, font=\fs, minimum width=11mm, minimum height=4.2mm] (t1) at ($(tb.center)+(-0.95,-0.12)$) {free5GC};
+\node[draw=cA!75, fill=cA!12, rounded corners=1pt, font=\fs, minimum width=11mm, minimum height=4.2mm] (t2) at ($(tb.center)+(0.95,-0.12)$) {Open5GS};
+\draw[arr, <->] (t1.east) -- (t2.west);
+\node[font=\fs, text=mute, anchor=south] at ($(tb.south)+(0,0.06)$) {train on one, test on the other};
+
+% ------------------------------------------------------------------ flows between panels
+\draw[big] (S0.east |- as) -- (S1.west |- as);
+\draw[big] (S0.east |- ss) -- (S1.west |- ss);
+\draw[arr] (as.east) -- (i2.west);
+\draw[arr] (sq.east) -- (i1.west);
+\draw[arr] (ss.east) -- (i4.west);
+\draw[arr] (pt.east) -- (i6.west);
+\draw[big] (S2.east |- ver) -- (S3.west |- ver);
+\end{tikzpicture}
+\end{document}
